@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Waves } from "lucide-react";
 import SiteNavigation from "./site-navigation";
+import PlusBrandBadge from "./plus-brand-badge";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <Waves size={21} strokeWidth={1.8} />
                 </span>
                 <span>Stillwater</span>
+                <PlusBrandBadge />
               </Link>
 
               <div className="header-actions">

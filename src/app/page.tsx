@@ -9,6 +9,7 @@ import {
   Sparkles,
   Waves,
 } from "lucide-react";
+import PlusCheckout from "./plus-checkout";
 
 const features = [
   {
@@ -203,7 +204,7 @@ export default function Home() {
           </article>
 
           <article className="pricing-card pricing-card-plus">
-            <span className="pricing-coming-soon">PLUS PREVIEW</span>
+            <span className="pricing-coming-soon">STILLWATER PLUS</span>
             <div className="pricing-card-heading">
               <div>
                 <p className="pricing-plan-label">A little more space</p>
@@ -227,13 +228,12 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <button className="pricing-plus-button" disabled type="button">
-              Plus is coming soon
-            </button>
+            <PlusCheckout />
           </article>
         </div>
         <p className="pricing-footnote">
-          Plan details are a preview. Plus billing is not available yet.
+          Demo checkout is available now; configured Stripe links open securely
+          in a new tab.
         </p>
       </section>
 

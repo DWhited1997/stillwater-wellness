@@ -29,6 +29,17 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+## Monetization Setup (Stripe)
+
+Create a Stillwater Plus Payment Link in Stripe, then paste it into `.env.local`:
+
+```env
+NEXT_PUBLIC_STRIPE_PLUS_LINK=https://buy.stripe.com/...
+```
+
+Restart the dev server after changing the value. Without a link, the Plus
+button opens a no-payment demo checkout preview.
+
 Useful project scripts:
 
 ```bash
@@ -41,7 +52,7 @@ npm run start
 
 1. Push the project to a Git provider supported by Vercel.
 2. In [Vercel](https://vercel.com/), choose **Add New → Project** and import the repository.
-3. Keep the detected Next.js framework settings. The build command is `npm run build`; no environment variables are required for the current app.
+3. Keep the detected Next.js framework settings. The build command is `npm run build`. To enable live Plus checkout, add `NEXT_PUBLIC_STRIPE_PLUS_LINK` in the project’s environment settings as described above.
 4. Select **Deploy**. Vercel will build the app and provide a deployment URL.
 
 Future pushes to the connected repository can trigger new deployments automatically.

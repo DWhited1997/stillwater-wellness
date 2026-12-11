@@ -27,6 +27,7 @@ import {
   type Mood,
   type ReflectionEntry,
 } from "../reflections";
+import { usePlusStatus } from "../plus-status";
 
 const DAY_COUNT = 14;
 const CHART_WIDTH = 720;
@@ -127,6 +128,13 @@ function getLocalDateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function escapeCsvCell(value: string): string {
+  const safeValue = /^[\u0000-\u0020]*[=+\-@]/.test(value)
+    ? `'${value}`
+    : value;
+  return `"${safeValue.replace(/"/g, '""')}"`;
 }
 
 function createSampleJourney(): ReflectionEntry[] {
@@ -504,6 +512,7 @@ function MoodTrendChart({
 }
 
 export default function InsightsDashboard() {
+  const { unlocked: plusUnlocked } = usePlusStatus();
   const {
     entries: savedEntries,
     ready,
@@ -577,6 +586,63 @@ export default function InsightsDashboard() {
       setDataNotice({
         message:
           "The export couldn’t be created. Please try again in this browser.",
+        isError: true,
+      });
+    }
+  }
+
+  function exportFullCsvReport() {
+    setDataNotice(null);
+    let downloadUrl: string | null = null;
+    try {
+      const fileDate = new Date().toISOString().slice(0, 10);
+      const rows = [
+        [
+          "Timestamp",
+          "Mood",
+          "Tags",
+          "Brain dump",
+          "Stressful thought",
+          "Objective fact",
+          "Release",
+        ],
+        ...savedEntries.map((entry) => [
+          entry.timestamp,
+          entry.mood,
+          entry.tags.join("; "),
+          entry.brainDump,
+          entry.reframer?.stressfulThought ?? "",
+          entry.reframer?.objectiveFact ?? "",
+          entry.reframer?.release ?? "",
+        ]),
+      ];
+      const csv = rows
+        .map((row) => row.map(escapeCsvCell).join(","))
+        .join("\r\n");
+      const file = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      downloadUrl = window.URL.createObjectURL(file);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = `stillwater-full-report-${fileDate}.csv`;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => {
+        if (downloadUrl) {
+          window.URL.revokeObjectURL(downloadUrl);
+        }
+      }, 1000);
+      setDataNotice({
+        message: "Your full reflections report was exported as a CSV file.",
+        isError: false,
+      });
+    } catch {
+      if (downloadUrl) {
+        window.URL.revokeObjectURL(downloadUrl);
+      }
+      setDataNotice({
+        message:
+          "The CSV report couldn’t be created. Please try again in this browser.",
         isError: true,
       });
     }
@@ -817,6 +883,15 @@ export default function InsightsDashboard() {
           >
             <Download size={15} aria-hidden="true" />
             Export JSON
+          </button>
+          <button
+            className="export-data-button"
+            disabled={!plusUnlocked || !ready || savedEntries.length === 0}
+            onClick={exportFullCsvReport}
+            type="button"
+          >
+            <Download size={15} aria-hidden="true" />
+            Export Full CSV Report
           </button>
           <button
             className="clear-data-button"
