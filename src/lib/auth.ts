@@ -14,8 +14,19 @@ const DEMO_ACCOUNTS_STORAGE_KEY = "stillwater_demo_accounts";
 const DEMO_OTP_LIFETIME_MS = 5 * 60 * 1000;
 const PASSWORD_HASH_ITERATIONS = 120_000;
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const rawSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+let supabaseUrl: string | undefined;
+let supabaseUrlError: string | null = null;
+
+if (rawSupabaseUrl) {
+  try {
+    supabaseUrl = new URL(rawSupabaseUrl).origin;
+  } catch {
+    supabaseUrlError =
+      "The Supabase URL is invalid. Use a valid absolute project URL.";
+  }
+}
 
 export type AuthMethod = "email" | "phone";
 
@@ -74,12 +85,16 @@ let supabaseClient: SupabaseClient | null = null;
 let pendingDemoOtp: PendingDemoOtp | null = null;
 
 export function isSupabaseAuthConfigured(): boolean {
-  return Boolean(supabaseUrl && supabaseAnonKey);
+  return Boolean((supabaseUrl || supabaseUrlError) && supabaseAnonKey);
 }
 
 function getSupabaseClient():
   | { client: SupabaseClient; error: null }
   | { client: null; error: string } {
+  if (supabaseUrlError) {
+    return { client: null, error: supabaseUrlError };
+  }
+
   if (!supabaseUrl || !supabaseAnonKey) {
     return {
       client: null,
