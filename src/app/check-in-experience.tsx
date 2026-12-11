@@ -169,6 +169,7 @@ export default function CheckInExperience() {
               {MOODS.map(({ label, icon: Icon }, index) => (
                 <label
                   className={`mood-option${mood === label ? " mood-option-active" : ""}`}
+                  data-mood={label}
                   key={label}
                 >
                   <input
@@ -203,7 +204,7 @@ export default function CheckInExperience() {
                 return (
                   <button
                     aria-pressed={isSelected}
-                    className={`tag-pill${isSelected ? " tag-pill-selected" : ""}`}
+                    className={`tag-pill${isSelected ? " tag-pill-selected" : ""}${tag === "Grateful" ? " tag-pill-grateful" : ""}`}
                     key={tag}
                     onClick={() => toggleTag(tag)}
                     type="button"
@@ -232,7 +233,7 @@ export default function CheckInExperience() {
               value={brainDump}
             />
             <p className="field-note">
-              This stays in local storage on this browser.
+              Saved in this browser, separately for each signed-in account.
             </p>
           </div>
 

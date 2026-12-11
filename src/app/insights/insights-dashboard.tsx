@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   ArrowUpRight,
   BarChart3,
@@ -28,6 +29,8 @@ import {
   type ReflectionEntry,
 } from "../reflections";
 import { usePlusStatus } from "../plus-status";
+import { useAuthSession } from "../../lib/auth";
+import type { ReactNode } from "react";
 
 const DAY_COUNT = 14;
 const CHART_WIDTH = 720;
@@ -511,8 +514,13 @@ function MoodTrendChart({
   );
 }
 
-export default function InsightsDashboard() {
+export default function InsightsDashboard({
+  reportTools,
+}: {
+  reportTools?: ReactNode;
+}) {
   const { unlocked: plusUnlocked } = usePlusStatus();
+  const { user } = useAuthSession();
   const {
     entries: savedEntries,
     ready,
@@ -721,7 +729,36 @@ export default function InsightsDashboard() {
         </p>
       )}
 
-      <section aria-label="Reflection summary" className="insights-stats">
+      <div className="report-capture-area" id="report-capture-area">
+        <header className="report-capture-header">
+          <Image
+            alt=""
+            aria-hidden="true"
+            className="report-capture-logo"
+            height={56}
+            src="/stillwater-logo.png"
+            unoptimized
+            width={56}
+          />
+          <div className="report-capture-heading">
+            <p className="card-kicker">STILLWATER · PERSONAL INSIGHTS</p>
+            <h2>Wellness Report</h2>
+            <p>
+              Prepared for{" "}
+              <strong>
+                {user?.name ??
+                  user?.email ??
+                  user?.phone ??
+                  "Your private reflection space"}
+              </strong>
+            </p>
+            {usingSampleJourney && (
+              <span className="report-sample-label">Sample journey preview</span>
+            )}
+          </div>
+        </header>
+
+        <section aria-label="Reflection summary" className="insights-stats">
         <article className="insight-stat-card">
           <span className="insight-stat-icon insight-stat-icon-blue" aria-hidden="true">
             <CalendarDays size={18} />
@@ -768,7 +805,7 @@ export default function InsightsDashboard() {
         </article>
       </section>
 
-      <section
+        <section
         aria-labelledby="trend-heading"
         className="insights-panel trend-panel"
       >
@@ -789,7 +826,7 @@ export default function InsightsDashboard() {
         )}
       </section>
 
-      <div className="insights-lower-grid">
+        <div className="insights-lower-grid">
         <section
           aria-labelledby="tags-heading"
           className="insights-panel tags-panel"
@@ -855,7 +892,10 @@ export default function InsightsDashboard() {
             strokeWidth={1.7}
           />
         </section>
+        </div>
       </div>
+
+      {reportTools}
 
       <section
         aria-labelledby="privacy-controls-heading"

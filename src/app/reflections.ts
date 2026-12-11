@@ -1,3 +1,5 @@
+import { AUTH_CHANGE_EVENT, AUTH_PROFILE_STORAGE_KEY } from "../lib/auth";
+
 export const REFLECTION_STORAGE_KEY = "stillwater_entries";
 
 export const MOOD_LEVELS = [
@@ -49,10 +51,24 @@ const SERVER_SNAPSHOT: ReflectionSnapshot = {
 };
 
 let cachedSnapshot: ReflectionSnapshot | null = null;
+let cachedSnapshotStorageKey: string | null = null;
 const listeners = new Set<() => void>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getReflectionStorageKey(): string {
+  const storedProfile = window.localStorage.getItem(AUTH_PROFILE_STORAGE_KEY);
+  if (storedProfile === null) {
+    return REFLECTION_STORAGE_KEY;
+  }
+
+  const parsed: unknown = JSON.parse(storedProfile);
+  if (!isRecord(parsed) || typeof parsed.id !== "string") {
+    throw new Error("The saved Stillwater profile has an unexpected format.");
+  }
+  return `${REFLECTION_STORAGE_KEY}:${encodeURIComponent(parsed.id)}`;
 }
 
 function isMood(value: unknown): value is Mood {
@@ -102,19 +118,21 @@ export function getReflectionSnapshot(): ReflectionSnapshot {
   if (typeof window === "undefined") {
     return SERVER_SNAPSHOT;
   }
-  if (cachedSnapshot) {
-    return cachedSnapshot;
-  }
 
   try {
+    const storageKey = getReflectionStorageKey();
+    if (cachedSnapshot && cachedSnapshotStorageKey === storageKey) {
+      return cachedSnapshot;
+    }
     cachedSnapshot = {
       entries: parseReflectionEntries(
-        window.localStorage.getItem(REFLECTION_STORAGE_KEY),
+        window.localStorage.getItem(storageKey),
       ),
       ready: true,
       error: null,
       canSave: true,
     };
+    cachedSnapshotStorageKey = storageKey;
   } catch {
     cachedSnapshot = {
       entries: [],
@@ -123,6 +141,7 @@ export function getReflectionSnapshot(): ReflectionSnapshot {
         "Saved reflections couldn’t be read. They have been left untouched; check your browser’s local storage settings.",
       canSave: false,
     };
+    cachedSnapshotStorageKey = null;
   }
   return cachedSnapshot;
 }
@@ -133,35 +152,56 @@ export function getServerReflectionSnapshot(): ReflectionSnapshot {
 
 function publishSnapshot(snapshot: ReflectionSnapshot) {
   cachedSnapshot = snapshot;
+  cachedSnapshotStorageKey = getReflectionStorageKey();
   listeners.forEach((listener) => listener());
 }
 
 export function subscribeToReflections(listener: () => void) {
   listeners.add(listener);
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === REFLECTION_STORAGE_KEY || event.key === null) {
+    let activeStorageKey: string | null = null;
+    try {
+      activeStorageKey = getReflectionStorageKey();
+    } catch {
       cachedSnapshot = null;
+      cachedSnapshotStorageKey = null;
+    }
+    if (
+      event.key === REFLECTION_STORAGE_KEY ||
+      event.key === activeStorageKey ||
+      event.key === AUTH_PROFILE_STORAGE_KEY ||
+      event.key === null
+    ) {
+      cachedSnapshot = null;
+      cachedSnapshotStorageKey = null;
       listeners.forEach((subscribedListener) => subscribedListener());
     }
   };
+  const handleAuthChange = () => {
+    cachedSnapshot = null;
+    cachedSnapshotStorageKey = null;
+    listeners.forEach((subscribedListener) => subscribedListener());
+  };
   window.addEventListener("storage", handleStorage);
+  window.addEventListener(AUTH_CHANGE_EVENT, handleAuthChange);
 
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(AUTH_CHANGE_EVENT, handleAuthChange);
   };
 }
 
 export function updateReflectionEntries(entries: ReflectionEntry[]) {
   window.localStorage.setItem(
-    REFLECTION_STORAGE_KEY,
+    getReflectionStorageKey(),
     JSON.stringify(entries),
   );
   publishSnapshot({ entries, ready: true, error: null, canSave: true });
 }
 
 export function clearReflectionEntries() {
-  window.localStorage.removeItem(REFLECTION_STORAGE_KEY);
+  window.localStorage.removeItem(getReflectionStorageKey());
   publishSnapshot({ entries: [], ready: true, error: null, canSave: true });
 }
 
